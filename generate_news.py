@@ -211,6 +211,14 @@ for article in news["articles"]:
         '뉴스 출처 보기</a></article>'
     )
 
+# Chart uses only measured counts from the collected RSS feed.
+counts = {category: sum(1 for source in sources if source["category"] == category) for category in categories}
+maximum = max(counts.values(), default=1) or 1
+parts.append('<section><h2>📊 오늘의 뉴스 자료</h2><p>신문 제작에 수집한 최근 3일 RSS 기사 수 (전체 뉴스 통계가 아님)</p>')
+for category, count in counts.items():
+    parts.append(f'<div style="margin:8px 0">{esc(category)} · {count}건<div style="height:12px;background:#e5e7eb;border-radius:4px"><div style="height:12px;background:#183653;width:{count/maximum*100:.1f}%;border-radius:4px"></div></div></div>')
+parts.append('<small>출처: Google 뉴스 RSS 검색 결과, 분야별 최대 8건</small></section>')
+
 parts.append("<section><h2>📚 터치 국어사전</h2>")
 for word in news["words"]:
     parts.append(
