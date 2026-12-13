@@ -117,7 +117,7 @@ RSS 제목만으로 확인할 수 없는 내용은
 지환이는 한국사, 로봇, 동물, 마인크래프트에 관심이 많아. 관련 자료가 있으면 우선 선정하고, 중국의 미래 기술과 문화도 가끔 다뤄.
 퀴즈는 단순 암기보다 원리와 이유를 생각하게 만들어. 미션은 5~10분 안에 할 수 있는 관찰이나 탐구 활동으로 만들어.
 기사 제목에서 확인되지 않는 구체적인 숫자나 최신 사건 세부사항은 절대 추측하지 마.
-어려운 단어 뜻, 사자성어와 한자별 훈음,
+기사와 퀴즈에 등장하는 생소한 과학 전문용어(예: 왜행성, 외계행성)는 정확한 표기와 쉬운 뜻을 words에 반드시 포함해. 어려운 단어 뜻, 사자성어와 한자별 훈음,
 속담, 응원, 미션, 객관식 퀴즈 3개를 포함해.
 실제 사진이나 확인되지 않은 통계는 만들지 마.
 사진 검색어 photo_query는 어린이에게 안전한 동물, 문화재, 과학 기구, 장소 등 구체적이고 명확한 대상의 영어 이름으로 작성해. 사건 현장이나 인물 오인 위험이 있으면 빈 문자열로 작성해.
@@ -297,7 +297,7 @@ for title, key in [
 
 parts.append("<section><h2>🧠 오늘의 퀴즈</h2>")
 for q in news["quiz"]:
-    parts.append(f'<p><b>{esc(q["question"])}</b></p>')
+    parts.append(f'<div style="margin:20px 0"><p><b>{esc(q["question"])}</b></p>')
     for i, choice in enumerate(q["choices"]):
         message = (
             "정답! 잘했어요!"
@@ -310,7 +310,7 @@ for q in news["quiz"]:
             f".querySelector('output').textContent='{message}'"
             f'">{esc(choice)}</button> '
         )
-    parts.append("<output></output>")
+    parts.append('<output aria-live="polite" style="display:block;margin-top:10px;font-weight:bold"></output></div>')
 parts.append("</section>")
 
 path = Path("issues.json")
