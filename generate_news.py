@@ -132,7 +132,49 @@ endpoint = (
     "v1beta/" + model + ":generateContent"
 )
 
-response = json.loads(request(endpoint, payload))
+import urllib.error
+
+response = None
+
+for m in models:
+    name = m["name"]
+
+    if "flash" not in name:
+        continue
+
+    if any(x in name for x in [
+        "image", "audio", "tts",
+        "preview", "experimental"
+    ]):
+        continue
+
+    if "generateContent" not in m.get(
+        "supportedGenerationMethods", []
+    ):
+        continue
+
+    endpoint = (
+        "https://generativelanguage.googleapis.com/"
+        "v1beta/" + name + ":generateContent"
+    )
+
+    try:
+        print("Trying model:", name)
+        response = json.loads(
+            request(endpoint, payload)
+        )
+        print("Model connected:", name)
+        break
+
+    except urllib.error.HTTPError as e:
+        print("HTTP error:", e.code)
+        if e.code != 404:
+            raise
+
+if response is None:
+    raise RuntimeError(
+        "No compatible Gemini model found"
+    )
 raw = response["candidates"][0]["content"]["parts"]
 news = json.loads("".join(p.get("text", "") for p in raw))
 
