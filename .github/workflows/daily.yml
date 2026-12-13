@@ -47,18 +47,19 @@ jobs:
             git push
           fi
 
-      - name: Upload website
-        uses: actions/upload-pages-artifact@v4
-        with:
-          name: github-pages
-          path: public
+      - name: Prepare website
+        run: |
+          mkdir -p public
+          cp index.html issues.json public/
+          ls -la public
 
       - name: Configure Pages
         uses: actions/configure-pages@v5
 
       - name: Upload website
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@v4
         with:
+          name: github-pages
           path: public
 
       - name: Deploy website
