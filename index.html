@@ -1,0 +1,135 @@
+ 
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>지환일보</title>
+<style>
+* {box-sizing:border-box}
+body {
+  margin:0;
+  background:#f5f5ef;
+  color:#171717;
+  font-family:system-ui,sans-serif;
+  line-height:1.8;
+}
+main {
+  max-width:760px;
+  margin:auto;
+  padding:20px;
+}
+header {
+  text-align:center;
+  border-top:5px solid #17365d;
+  border-bottom:3px solid #17365d;
+  padding:20px 0;
+}
+h1 {
+  color:#17365d;
+  font-size:48px;
+  letter-spacing:5px;
+  margin:5px 0;
+}
+h2 {color:#17365d;font-size:22px}
+section,article {
+  background:white;
+  padding:20px;
+  margin:20px 0;
+  border-radius:12px;
+}
+summary {
+  color:#17365d;
+  font-weight:bold;
+  cursor:pointer;
+  padding:10px;
+}
+button,select {
+  padding:12px;
+  border:1px solid #17365d;
+  border-radius:8px;
+  background:white;
+  color:#17365d;
+  font-size:16px;
+}
+a {color:#17365d}
+img {max-width:100%;border-radius:8px}
+footer {
+  text-align:center;
+  color:#777;
+  font-size:12px;
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <small>어린이 종합 일간신문</small>
+  <h1>지환일보</h1>
+  <p>세상을 읽는 어린이, 미래를 만드는 어린이</p>
+  🟩🟫🟩
+</header>
+<section>
+  <h2>지환일보에 오신 것을 환영합니다!</h2>
+  <p>매일 새로운 지식을 쌓아 보아요.</p>
+  <p>현재 창간 준비 중입니다.</p>
+  <label>지난 신문
+  <select id="archive">
+    <option>등록된 신문 없음</option>
+  </select>
+  </label>
+</section>
+<div id="issue"></div>
+<section>
+  <h2>📚 터치 국어사전 체험</h2>
+  <details>
+    <summary>유성우</summary>
+    <p>많은 별똥별이 짧은 시간에 집중적으로 나타나는 현상.</p>
+    <a href="https://stdict.korean.go.kr/">국립국어원 사전</a>
+  </details>
+</section>
+<section>
+  <h2>🧠 오늘의 퀴즈 체험</h2>
+  <p>배드민턴 복식은 한 팀에 몇 명일까요?</p>
+  <button onclick="answer(false)">1명</button>
+  <button onclick="answer(true)">2명</button>
+  <p id="result" aria-live="polite"></p>
+</section>
+<section>
+  <h2>💌 오늘의 응원</h2>
+  <p>지식도 블록처럼 하나씩 쌓아가는 거야. 오늘도 즐겁게 배워 보자!</p>
+</section>
+<footer>JIHWAN DAILY · 지환일보</footer>
+</main>
+<script>
+function answer(correct) {
+  document.getElementById("result").textContent =
+    correct ? "🎉 정답! 참 잘했어요!" : "다시 도전해 보세요!";
+}
+fetch("issues.json",{cache:"no-store"})
+.then(r => {
+  if(!r.ok) throw Error();
+  return r.json();
+})
+.then(items => {
+  if(!Array.isArray(items)||!items.length)return;
+  items.sort((a,b)=>b.date.localeCompare(a.date));
+  const menu=document.getElementById("archive");
+  menu.replaceChildren();
+  items.forEach((item,i)=>{
+    const option=document.createElement("option");
+    option.value=i;
+    option.textContent=item.date;
+    menu.append(option);
+  });
+  function show(){
+    document.getElementById("issue").innerHTML=
+      items[Number(menu.value)].html;
+  }
+  menu.onchange=show;
+  show();
+})
+.catch(()=>{});
+</script>
+</body>
+</html>
