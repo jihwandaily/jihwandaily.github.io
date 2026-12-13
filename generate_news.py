@@ -23,12 +23,14 @@ def request(url, payload=None):
         return response.read()
 
 categories = {
-    "시사": "사회 정책 교육",
-    "경제": "경제 물가 산업",
-    "문화": "문화 전시 도서",
-    "역사": "역사 문화유산 박물관",
-    "스포츠": "스포츠 경기",
-    "과학": "과학 우주 기술"
+    "시사": "어린이 OR 교육 OR 세계 뉴스 OR 환경",
+    "경제": "물가 OR 화폐 OR 편의점 OR 기업 OR 경제",
+    "문화·스포츠": "스포츠 OR 마인크래프트 OR 게임 OR 문화",
+    "역사": "조선 OR 문화유산 OR 고고학 OR 박물관",
+    "과학·우주": "우주 OR NASA OR 행성 OR 과학 발견",
+    "로봇·기술": "로봇 OR 자율주행 OR 인공지능 OR 미래 기술",
+    "동물·자연": "동물 OR 공룡 OR 심해 OR 생태계",
+    "호기심": "과학 원리 OR 신기한 발견 OR 발명 OR 중국 과학 기술"
 }
 
 sources = []
@@ -58,7 +60,7 @@ for category, query in categories.items():
     except Exception:
         print("RSS collection failed:", category)
 
-if len(sources) < 5:
+if len(sources) < 7:
     raise RuntimeError("Not enough news sources")
 
 models_url = (
@@ -89,9 +91,14 @@ prompt = """
 RSS 제목만으로 확인할 수 없는 내용은
 일반적인 배경지식 설명으로 명확하게 구분해.
 폭력적이거나 자극적인 기사는 제외해.
-시사 경제 문화 역사 스포츠 과학 중
-적절한 기사 5~6개를 골라 작성해.
-기사마다 쉬운 문장 4~5개를 작성해.
+반드시 서로 다른 출처 ID의 기사 7개를 선택해.
+구성: 국내외 시사·경제 2개, 과학·우주·로봇·동물 2개, 역사 1개, 스포츠·문화·게임 1개, 호기심 탐구 1개.
+해당 분야에 적합한 자료가 부족하면 다른 분야의 안전하고 흥미로운 자료로 대체해.
+초등 3~4학년이 스스로 읽고 싶어지는 질문형 또는 발견형 제목을 써. 과장이나 낚시 제목은 금지.
+기사마다 쉬운 문장 4~5개를 작성해. 첫 문장은 호기심을 자극하는 질문이나 놀라운 사실, 다음은 RSS에서 확인되는 사실, 이어서 명확히 구분한 일반 배경지식과 생활 속 연결을 담아.
+지환이는 한국사, 로봇, 동물, 마인크래프트에 관심이 많아. 관련 자료가 있으면 우선 선정하고, 중국의 미래 기술과 문화도 가끔 다뤄.
+퀴즈는 단순 암기보다 원리와 이유를 생각하게 만들어. 미션은 5~10분 안에 할 수 있는 관찰이나 탐구 활동으로 만들어.
+기사 제목에서 확인되지 않는 구체적인 숫자나 최신 사건 세부사항은 절대 추측하지 마.
 어려운 단어 뜻, 사자성어와 한자별 훈음,
 속담, 응원, 미션, 객관식 퀴즈 3개를 포함해.
 실제 사진이나 확인되지 않은 통계는 만들지 마.
@@ -179,7 +186,7 @@ if response is None:
 raw = response["candidates"][0]["content"]["parts"]
 news = json.loads("".join(p.get("text", "") for p in raw))
 
-if not 5 <= len(news["articles"]) <= 6:
+if len(news["articles"]) != 7:
     raise RuntimeError("Invalid article count")
 
 def esc(value):
@@ -248,14 +255,6 @@ for article in news["articles"]:
         f'target="_blank" rel="noopener noreferrer">'
         '뉴스 출처 보기</a></article>'
     )
-
-# Chart uses only measured counts from the collected RSS feed.
-counts = {category: sum(1 for source in sources if source["category"] == category) for category in categories}
-maximum = max(counts.values(), default=1) or 1
-parts.append('<section><h2>📊 오늘의 뉴스 자료</h2><p>신문 제작에 수집한 최근 3일 RSS 기사 수 (전체 뉴스 통계가 아님)</p>')
-for category, count in counts.items():
-    parts.append(f'<div style="margin:8px 0">{esc(category)} · {count}건<div style="height:12px;background:#e5e7eb;border-radius:4px"><div style="height:12px;background:#183653;width:{count/maximum*100:.1f}%;border-radius:4px"></div></div></div>')
-parts.append('<small>출처: Google 뉴스 RSS 검색 결과, 분야별 최대 8건</small></section>')
 
 parts.append("<section><h2>📚 터치 국어사전</h2>")
 for word in news["words"]:
