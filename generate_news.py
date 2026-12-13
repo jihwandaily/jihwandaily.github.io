@@ -262,3 +262,4 @@ temp.write_text(
 )
 temp.replace(path)
 print("Newspaper generated:", today)
+
