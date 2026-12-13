@@ -43,11 +43,14 @@ for category, query in categories.items():
     )
     try:
         root = ET.fromstring(request(url))
-        for item in root.findall(".//item")[:8]:
+        for item in root.findall(".//item")[:15]:
             date = item.findtext("pubDate", "")
             published = parsedate_to_datetime(date)
             age = datetime.now(timezone.utc) - published
             if age > timedelta(days=3):
+                continue
+            title = item.findtext("title", "")
+            if any(term in title for term in ("만족도 조사", "만족도조사", "업무협약", "인사발령", "참가자 모집", "수강생 모집", "성과보고회", "이용자 만족도")):
                 continue
             sources.append({
                 "id": len(sources),
@@ -60,7 +63,7 @@ for category, query in categories.items():
     except Exception:
         print("RSS collection failed:", category)
 
-if len(sources) < 7:
+if len(sources) < 4:
     raise RuntimeError("Not enough news sources")
 
 models_url = (
@@ -91,9 +94,9 @@ prompt = """
 RSS 제목만으로 확인할 수 없는 내용은
 일반적인 배경지식 설명으로 명확하게 구분해.
 폭력적이거나 자극적인 기사는 제외해.
-반드시 서로 다른 출처 ID의 기사 7개를 선택해.
-구성: 국내외 시사·경제 2개, 과학·우주·로봇·동물 2개, 역사 1개, 스포츠·문화·게임 1개, 호기심 탐구 1개.
-해당 분야에 적합한 자료가 부족하면 다른 분야의 안전하고 흥미로운 자료로 대체해.
+서로 다른 출처 ID의 기사 4~6개를 선택해. 양보다 교육적 가치와 흥미를 우선해.
+구성은 유연하게: 중요한 국내외 시사·경제 1~2개, 과학·우주·로봇·동물 1~2개, 역사 또는 스포츠·문화·호기심 1~2개. 분야별 할당량을 억지로 채우지 마.
+해당 분야에 적합한 자료가 부족하면 다른 분야의 안전하고 흥미로운 자료로 대체해. 만족도 조사, 기관 홍보, 단순 행사 안내, 업무협약, 인사발령, 지역 행정 실적, 광고성 기사는 제외해. 전국적 또는 세계적 의미, 일상과 연결되는 원리, 새로운 발견, 역사적 의미 중 하나 이상을 충족하는 기사만 선택해.
 초등 3~4학년이 스스로 읽고 싶어지는 질문형 또는 발견형 제목을 써. 과장이나 낚시 제목은 금지.
 기사마다 쉬운 문장 4~5개를 작성해. 첫 문장은 호기심을 자극하는 질문이나 놀라운 사실, 다음은 RSS에서 확인되는 사실, 이어서 명확히 구분한 일반 배경지식과 생활 속 연결을 담아.
 지환이는 한국사, 로봇, 동물, 마인크래프트에 관심이 많아. 관련 자료가 있으면 우선 선정하고, 중국의 미래 기술과 문화도 가끔 다뤄.
@@ -186,7 +189,7 @@ if response is None:
 raw = response["candidates"][0]["content"]["parts"]
 news = json.loads("".join(p.get("text", "") for p in raw))
 
-if len(news["articles"]) != 7:
+if not 4 <= len(news["articles"]) <= 6:
     raise RuntimeError("Invalid article count")
 
 def esc(value):
