@@ -1,0 +1,65 @@
+name: Jihwan Daily Newspaper
+
+on:
+  schedule:
+    - cron: '0 1 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: jihwan-daily
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Generate newspaper
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: python generate_news.py
+
+      - name: Save newspaper archive
+        run: |
+          git config user.name "Jihwan Daily"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add issues.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Publish daily newspaper"
+            git push
+          fi
+
+      - name: Prepare website
+        run: |
+          mkdir -p public
+          cp index.html issues.json public/
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload website
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+
+      - name: Deploy website
+        id: deployment
+        uses: actions/deploy-pages@v4
