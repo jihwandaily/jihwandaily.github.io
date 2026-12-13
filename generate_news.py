@@ -2,6 +2,8 @@ import os
 import json
 import html
 import urllib.request
+import urllib.error
+import time
 import urllib.parse
 import xml.etree.ElementTree as ET
 from datetime import datetime, timedelta, timezone
@@ -19,8 +21,14 @@ def request(url, payload=None):
         headers["x-goog-api-key"] = api_key
     data = None if payload is None else json.dumps(payload).encode()
     req = urllib.request.Request(url, data=data, headers=headers)
-    with urllib.request.urlopen(req, timeout=90) as response:
-        return response.read()
+    for attempt in range(4):
+        try:
+            with urllib.request.urlopen(req, timeout=90) as response:
+                return response.read()
+        except urllib.error.HTTPError as e:
+            if e.code not in (500, 502, 503, 504) or attempt == 3:
+                raise
+            time.sleep(5 * 2 ** attempt)
 
 categories = {
     "시사": "어린이 OR 교육 OR 세계 뉴스 OR 환경",
@@ -74,8 +82,15 @@ req = urllib.request.Request(
     models_url,
     headers={"x-goog-api-key": api_key}
 )
-with urllib.request.urlopen(req, timeout=30) as r:
-    models = json.load(r)["models"]
+for attempt in range(4):
+    try:
+        with urllib.request.urlopen(req, timeout=30) as r:
+            models = json.load(r)["models"]
+        break
+    except urllib.error.HTTPError as e:
+        if e.code not in (500, 502, 503, 504) or attempt == 3:
+            raise
+        time.sleep(5 * 2 ** attempt)
 
 preferred = [
     "models/gemini-2.5-flash-lite",
@@ -179,7 +194,7 @@ for m in models:
 
     except urllib.error.HTTPError as e:
         print("HTTP error:", e.code)
-        if e.code != 404:
+        if e.code not in (404, 500, 502, 503, 504):
             raise
 
 if response is None:
